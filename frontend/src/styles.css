@@ -1147,7 +1147,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .admin-panel .admin-button.danger { border-color: #efd4d4; color: #a44949; background: #fff5f5; }
 .admin-panel .admin-button:disabled { opacity: .48; }
 .admin-link-details { position: relative; }
-.admin-link-details > summary, .admin-account-details > summary {
+.admin-link-details > summary {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -1163,8 +1163,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   list-style: none;
   white-space: nowrap;
 }
-.admin-link-details > summary::-webkit-details-marker,
-.admin-account-details > summary::-webkit-details-marker { display: none; }
+.admin-link-details > summary::-webkit-details-marker { display: none; }
 .admin-link-form {
   position: absolute;
   z-index: 4;
@@ -1191,19 +1190,11 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   font-weight: 700;
 }
 .admin-link-form button { grid-column: 1 / -1; justify-self: start; }
-.admin-account-details { position: relative; }
-.admin-account-details[open] { min-width: 130px; }
 .admin-account-actions {
-  position: absolute;
-  z-index: 3;
-  top: 42px;
-  right: 0;
-  width: min(520px, calc(100vw - 48px));
-  padding: 17px;
+  padding: clamp(16px, 3vw, 32px);
   border: 1px solid #e3eaf1;
   border-radius: 12px;
   background: white;
-  box-shadow: 0 16px 40px rgba(19, 42, 67, .15);
 }
 .admin-action-block + .admin-action-block, .admin-audit {
   margin-top: 15px;
@@ -1273,7 +1264,6 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 480px) {
   .admin-link-form, .admin-form-grid { grid-template-columns: 1fr; }
   .admin-client-edit { grid-template-columns: 1fr; }
-  .admin-account-actions { position: fixed; top: 50%; left: 50%; right: auto; transform: translate(-50%, -50%); max-height: 82vh; overflow: auto; }
 }
 
 .client-content { max-width: 1280px; }
