@@ -5,8 +5,22 @@ import React, { useState } from 'react'
 import {
   ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Bell, ChevronDown, Home,
   ChevronRight, CircleHelp, HandCoins, Landmark, Menu, Search, Settings,
-  ShieldCheck, LogOut, CheckCircle2, AlertCircle, X, CreditCard, Lock, Unlock, PlusCircle, WalletCards
+  ShieldCheck, LogOut, CheckCircle2, AlertCircle, X, CreditCard, Lock, Unlock, PlusCircle, WalletCards, Eye, EyeOff
 } from 'lucide-react'
+
+function ClientAccountNumber({ number }) {
+  const [visible, setVisible] = useState(false)
+  const masked = `••••  ••••  ••••  ${String(number || '').slice(-4)}`
+  const label = visible ? 'Ocultar número de cuenta' : 'Mostrar número de cuenta'
+
+  return (
+    <button type="button" className="client-account-number" onClick={() => setVisible(!visible)}
+      aria-label={visible ? `${label}: ${number}` : `${label} terminado en ${String(number || '').slice(-4)}`}>
+      <span>{visible ? number : masked}</span>
+      {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+    </button>
+  )
+}
 
 export default function DashboardView({ controller, onPasswordChanged }) {
   const {
@@ -428,7 +442,7 @@ export default function DashboardView({ controller, onPasswordChanged }) {
                         <div className="client-account-top"><span className="client-account-icon"><Landmark size={18} /></span>
                           <span className={`badge-card-status ${String(account.estado).toLowerCase()}`}>{account.estado}</span></div>
                         <span className="client-account-type">{account.tipo === 'AHORROS' ? 'Cuenta de ahorros' : account.tipo}</span>
-                        <strong className="client-account-number">•••• &nbsp;•••• &nbsp;•••• &nbsp;{String(account.numero_cuenta || '').slice(-4)}</strong>
+                        <ClientAccountNumber number={account.numero_cuenta} />
                         <span className="client-account-balance-label">Saldo disponible</span>
                         <b>{account.moneda} {Number(account.saldo).toFixed(2)}</b>
                       </> : <>
