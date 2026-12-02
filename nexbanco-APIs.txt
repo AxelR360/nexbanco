@@ -1,0 +1,283 @@
+NEXBANCO — API REST PARA POSTMAN
+================================
+Rama: main
+URL base: https://nexbanco.onrender.com/api/v1
+
+En Postman elige el método y añade la ruta a la URL base.
+Ejemplo: POST https://nexbanco.onrender.com/api/v1/auth/login
+Cuando se indique JSON, selecciona Body → raw → JSON. Postman añade
+Content-Type: application/json. Cuando se indique «Body: ninguno»,
+selecciona Body → none. Sustituye {id}, {cedula} y los valores de ejemplo.
+Usa solo usuarios, datos y saldos ficticios.
+
+Para rutas protegidas, inicia sesión con POST /auth/login. Postman conserva
+la cookie de sesión para las solicitudes al mismo dominio. Puedes revisarla
+en Cookies. El botón de Keycloak está deshabilitado en NexBanco. La ruta SSO requiere
+que la integración con el servidor central esté configurada.
+
+POST (16 rutas)
+--------------------
+
+POST /auth/login
+  Inicia sesión local. JSON: username, password.
+  Body → raw → JSON:
+    {
+      "username": "cliente_demo",
+      "password": "<clave_de_prueba>"
+    }
+
+POST /auth/registro
+  Crea un cliente, su usuario y su cuenta inicial. JSON: nombres, apellidos, identificacion, correo, username, password y telefono (opcional).
+  Body → raw → JSON:
+    {
+      "nombres": "Ana",
+      "apellidos": "Ejemplo",
+      "identificacion": "0000000010",
+      "correo": "ana@example.test",
+      "username": "cliente_demo",
+      "password": "<clave_de_prueba>",
+      "telefono": "0990000010"
+    }
+
+POST /auth/recovery/username
+  Solicita un recordatorio de usuario. JSON: email.
+  Body → raw → JSON:
+    {
+      "email": "ana@example.test"
+    }
+
+POST /auth/recovery/password
+  Solicita un enlace de restablecimiento. JSON: email.
+  Body → raw → JSON:
+    {
+      "email": "ana@example.test"
+    }
+
+POST /auth/recovery/password/reset
+  Usa el enlace de recuperación. JSON: token, password.
+  Body → raw → JSON:
+    {
+      "token": "<token_del_correo>",
+      "password": "<nueva_clave_de_prueba>"
+    }
+
+POST /auth/password/change
+  Usuario autenticado. JSON: current_password, new_password.
+  Body → raw → JSON:
+    {
+      "current_password": "<clave_actual>",
+      "new_password": "<nueva_clave>"
+    }
+
+POST /auth/sso
+  Intercambia un token válido de Keycloak por una cookie de sesión. Envía Authorization: Bearer <token>.
+  Body: ninguno.
+  Headers: Authorization: Bearer <token_de_Keycloak>.
+
+POST /auth/logout
+  Cierra la sesión y limpia la cookie.
+  Body: ninguno.
+
+POST /clientes
+  ADMIN, ASESOR, SUPERADMIN. JSON: identificacion, nombres, apellidos, correo, telefono, direccion.
+  Body → raw → JSON:
+    {
+      "identificacion": "0000000010",
+      "nombres": "Ana",
+      "apellidos": "Ejemplo",
+      "correo": "ana@example.test",
+      "telefono": "0990000010",
+      "direccion": "Dirección ficticia"
+    }
+
+POST /cuentas
+  Abre una cuenta en saldo cero. JSON: tipo (AHORROS o CORRIENTE), moneda (USD por defecto) e id_cliente cuando el personal abre una cuenta para otro cliente.
+  Body → raw → JSON:
+    {
+      "tipo": "AHORROS",
+      "moneda": "USD"
+    }
+  Personal: agrega id_cliente al JSON cuando abras una cuenta para otro cliente.
+
+POST /movimientos/transferencia
+  CLIENTE, desde una cuenta propia. JSON: id_cuenta_origen, id_cuenta_destino, monto, descripcion (opcional), referencia UUID (opcional).
+  Body → raw → JSON:
+    {
+      "id_cuenta_origen": 1,
+      "id_cuenta_destino": 2,
+      "monto": "10.00",
+      "descripcion": "Transferencia simulada"
+    }
+  Headers: Idempotency-Key: demo-transferencia-001
+  Usa la misma clave solo si reenvías exactamente la misma operación.
+
+POST /movimientos/deposito
+  ADMIN, ASESOR. JSON: id_cuenta, monto, descripcion (opcional).
+  Body → raw → JSON:
+    {
+      "id_cuenta": 1,
+      "monto": "10.00",
+      "descripcion": "Depósito simulado"
+    }
+  Headers: Idempotency-Key: demo-deposito-001
+  Usa la misma clave solo si reenvías exactamente la misma operación.
+
+POST /movimientos/retiro
+  CLIENTE desde su propia cuenta o SUPERADMIN. JSON: id_cuenta, monto, descripcion (opcional). Para SUPERADMIN, motivo es obligatorio.
+  Body → raw → JSON:
+    {
+      "id_cuenta": 1,
+      "monto": "10.00",
+      "motivo": "Prueba autorizada"
+    }
+  Headers: Idempotency-Key: demo-retiro-001
+  Usa la misma clave solo si reenvías exactamente la misma operación.
+
+POST /prestamos
+  Crea una solicitud. JSON: monto, plazo_meses (por defecto 12), id_cliente si la solicita personal.
+  Body → raw → JSON:
+    {
+      "monto": "100.00",
+      "plazo_meses": 12
+    }
+  Personal: agrega id_cliente al JSON.
+
+POST /tarjetas/solicitudes/credito
+  CLIENTE. Solicita una tarjeta de crédito.
+  Body: ninguno.
+
+POST /usuarios
+  SUPERADMIN. Vincula una identidad Keycloak. JSON: keycloak_id, username, rol, id_cliente cuando corresponda.
+  Body → raw → JSON:
+    {
+      "keycloak_id": "<sub_del_usuario_en_keycloak>",
+      "username": "cliente_demo",
+      "rol": "CLIENTE",
+      "id_cliente": 1
+    }
+
+GET (19 rutas)
+--------------------
+
+GET /auth/me
+  Devuelve el usuario autenticado.
+  Body: ninguno.
+
+GET /clientes
+  ADMIN, ASESOR, SUPERADMIN. Busca clientes.
+  Body: ninguno.
+  Params: q (opcional, por ejemplo Ana).
+
+GET /clientes/{id}
+  Usuario autenticado. Un CLIENTE consulta su perfil.
+  Body: ninguno.
+
+GET /clientes/cedula/{cedula}/cuentas
+  ADMIN, ASESOR, SUPERADMIN. Lista cuentas y saldos.
+  Body: ninguno.
+
+GET /cuentas/mias
+  Lista las cuentas visibles para el usuario autenticado.
+  Body: ninguno.
+
+GET /cuentas/{id}
+  Consulta el número, estado y saldo. El cliente solo puede consultar sus propias cuentas.
+  Body: ninguno.
+
+GET /cuentas/{id}/movimientos
+  Historial de la cuenta. Filtros opcionales: pagina (desde 1), limite (1–100, por defecto 50), tipo (TRANSFERENCIA, DEPOSITO o RETIRO).
+  Body: ninguno.
+  Params: pagina=1, limite=50, tipo=TRANSFERENCIA (opcionales).
+
+GET /prestamos
+  Lista los préstamos visibles para el usuario.
+  Body: ninguno.
+
+GET /tarjetas/mias
+  Lista las tarjetas visibles para el usuario.
+  Body: ninguno.
+
+GET /reportes
+  ADMIN, SUPERADMIN. Totales por estado, moneda y tipo.
+  Body: ninguno.
+
+GET /usuarios
+  SUPERADMIN. Lista usuarios.
+  Body: ninguno.
+
+GET /administracion/cuentas
+  SUPERADMIN. Lista cuentas para administrarlas.
+  Body: ninguno.
+
+GET /administracion/cuentas/{id}/auditoria
+  SUPERADMIN. Consulta el historial de cambios.
+  Body: ninguno.
+
+GET /integracion/resumen
+GET /integracion/clientes
+GET /integracion/cuentas
+GET /integracion/movimientos
+GET /integracion/prestamos
+GET /integracion/tarjetas
+  Rutas de lectura para una integración autorizada por el servidor.
+  Requieren un token Bearer válido para esa integración. Body: ninguno.
+
+PATCH (5 rutas)
+--------------------
+
+PATCH /clientes/{id}
+  ADMIN, ASESOR, SUPERADMIN. JSON: correo, telefono, direccion.
+  Body → raw → JSON:
+    {
+      "correo": "ana@example.test",
+      "telefono": "0990000010",
+      "direccion": "Dirección ficticia"
+    }
+
+PATCH /prestamos/{id}/estado
+  ADMIN, ASESOR, SUPERADMIN. JSON: estado, observacion (opcional).
+  Body → raw → JSON:
+    {
+      "estado": "EN_REVISION",
+      "observacion": "Revisión de prueba"
+    }
+  Estados: SOLICITADO, EN_REVISION, APROBADO, RECHAZADO, CANCELADO.
+
+PATCH /tarjetas/{id}/estado
+  JSON: estado. Sujeto a permisos sobre la tarjeta.
+  Body → raw → JSON:
+    {
+      "estado": "BLOQUEADA"
+    }
+  Estados: ACTIVA, BLOQUEADA, VENCIDA.
+
+PATCH /usuarios/{id}/rol
+  SUPERADMIN. JSON: rol, id_cliente cuando corresponda.
+  Body → raw → JSON:
+    {
+      "rol": "CLIENTE",
+      "id_cliente": 1
+    }
+
+PATCH /administracion/cuentas/{id}/estado
+  SUPERADMIN. JSON: estado y motivo. Estados: ACTIVA, BLOQUEADA, CERRADA. El cierre requiere saldo cero.
+  Body → raw → JSON:
+    {
+      "estado": "CERRADA",
+      "motivo": "Cierre de cuenta de prueba"
+    }
+
+DELETE (1 ruta)
+---------------
+
+DELETE /administracion/cuentas/{id}
+  SUPERADMIN. Elimina permanentemente una cuenta con saldo cero y sin
+  registros vinculados. Registra quién la eliminó, cuándo y el motivo.
+  Body → raw → JSON:
+    {
+      "motivo": "Eliminar una cuenta ficticia de prueba"
+    }
+
+Respuestas JSON: success, data y message.
+HTTP frecuente: 200 éxito, 201 creado, 400 validación, 401 sin sesión,
+403 sin permiso, 404 recurso no encontrado, 409 conflicto.
