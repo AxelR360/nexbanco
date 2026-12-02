@@ -213,7 +213,7 @@ export default function LoginView({ onLoginSuccess, ssoError }) {
         {tab === 'login' ? (
           <div role="tabpanel" id="login-panel" aria-labelledby="login-tab">
             {ssoError && <p role="alert" className="login-alert error">No se pudo validar el acceso con Keycloak.</p>}
-              <button type="button" className="btn-keycloak-sso" disabled>
+              <button type="button" className="btn-keycloak-sso" disabled={loading || !import.meta.env.VITE_KEYCLOAK_URL} onClick={() => window.location.assign("/?sso=1")}>
                 <KeyRound size={18} />
                 <span>Continuar con <strong>Keycloak SSO</strong></span>
               </button>
