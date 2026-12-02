@@ -12,6 +12,7 @@ export default function AdministrationPanel({ user, section = 'Gestión Clientes
   const [reports, setReports] = useState(null)
   const [users, setUsers] = useState([])
   const [accounts, setAccounts] = useState([])
+  const [managedAccountId, setManagedAccountId] = useState(null)
   const [withdrawalForms, setWithdrawalForms] = useState({})
   const [withdrawalPending, setWithdrawalPending] = useState(null)
   const [roleEdits, setRoleEdits] = useState({})
@@ -51,7 +52,10 @@ export default function AdministrationPanel({ user, section = 'Gestión Clientes
     } catch (error) { setMessage(error.message) }
     finally { setLoading(false) }
   }
-  useEffect(() => { reload() }, [section, user.rol])
+  useEffect(() => {
+    setManagedAccountId(null)
+    reload()
+  }, [section, user.rol])
   useEffect(() => {
     const dialog = clientDialog.current
     if (dialog && !dialog.open) dialog.showModal()
@@ -128,6 +132,7 @@ export default function AdministrationPanel({ user, section = 'Gestión Clientes
       await request(`/administracion/cuentas/${account.id_cuenta}/estado`, 'PATCH', { estado, motivo })
       setMessage(`Cuenta ${account.numero_cuenta}: ${estado.toLowerCase()}`)
       setAccountReasons(previous => ({ ...previous, [account.id_cuenta]: '' }))
+      setManagedAccountId(null)
       await reload()
     } catch (error) { setMessage(error.message) }
   }
@@ -138,6 +143,7 @@ export default function AdministrationPanel({ user, section = 'Gestión Clientes
     try {
       await request(`/administracion/cuentas/${account.id_cuenta}`, 'DELETE', { motivo })
       setMessage(`Cuenta ${account.numero_cuenta} eliminada permanentemente`)
+      setManagedAccountId(null)
       await reload()
     } catch (error) { setMessage(error.message) }
   }
@@ -189,8 +195,8 @@ export default function AdministrationPanel({ user, section = 'Gestión Clientes
       sessionStorage.removeItem(storageKey)
       setWithdrawalForms(previous => ({ ...previous, [account.id_cuenta]: { amount: '', reason: '' } }))
       setMessage(`Retiro realizado. Referencia: ${result.data.referencia}`)
+      setManagedAccountId(null)
       await reload()
-      await showAccountAudit(account.id_cuenta)
     } catch (error) {
       setMessage(error.message)
     } finally {
@@ -209,6 +215,7 @@ export default function AdministrationPanel({ user, section = 'Gestión Clientes
   const filteredUsers = users.filter(item => [
     item.username, item.rol, item.estado, item.id_cliente, item.keycloak_id,
   ].some(value => String(value || '').toLocaleLowerCase().includes(search)))
+  const account = accounts.find(item => item.id_cuenta === managedAccountId)
   const filteredAccounts = accounts.filter(account => [
     account.numero_cuenta, account.nombres, account.apellidos, account.identificacion,
     account.tipo, account.estado,
@@ -316,7 +323,7 @@ export default function AdministrationPanel({ user, section = 'Gestión Clientes
         {!loading && filteredUsers.length === 0 && <p className="admin-empty">No se encontraron usuarios.</p>}
       </div>
     </>}
-    {showAccounts && <>
+    {showAccounts && !account && <>
       <div className="admin-metrics">
         <article className="admin-metric"><span className="metric-icon accounts"><WalletCards size={19} /></span><div><small>Cuentas registradas</small><strong>{accounts.length}</strong></div></article>
         <article className="admin-metric"><span className="metric-icon active"><CircleCheck size={19} /></span><div><small>Cuentas activas</small><strong>{activeAccounts}</strong></div></article>
@@ -336,65 +343,83 @@ export default function AdministrationPanel({ user, section = 'Gestión Clientes
             <td>{account.tipo}</td>
             <td className="admin-money">{account.moneda} {Number(account.saldo).toFixed(2)}</td>
             <td>{statusBadge(account.estado)}</td>
-            <td><details className="admin-account-details">
-              <summary>Gestionar</summary>
-              <div className="admin-account-actions">
-                {account.estado === 'ACTIVA' && <div className="admin-action-block">
-                  <h4>Retiro administrativo</h4>
-                  <div className="admin-form-grid">
-                    <label>Monto<input type="number" min="0.01" step="0.01" value={withdrawalForms[account.id_cuenta]?.amount || ''}
-                      onChange={event => setWithdrawalForms(previous => ({
-                        ...previous, [account.id_cuenta]: { ...previous[account.id_cuenta], amount: event.target.value },
-                      }))} /></label>
-                    <label>Motivo del retiro<input maxLength={250} value={withdrawalForms[account.id_cuenta]?.reason || ''}
-                      onChange={event => setWithdrawalForms(previous => ({
-                        ...previous, [account.id_cuenta]: { ...previous[account.id_cuenta], reason: event.target.value },
-                      }))} /></label>
-                  </div>
-                  <button className="admin-button primary" type="button" disabled={withdrawalPending === account.id_cuenta}
-                    onClick={() => withdrawFromAccount(account)}>
-                    {withdrawalPending === account.id_cuenta ? 'Procesando…' : 'Retirar de esta cuenta'}
-                  </button>
-                </div>}
-                <div className="admin-action-block">
-                  <h4>Estado de la cuenta</h4>
-                  <label>Motivo<input value={accountReasons[account.id_cuenta] || ''} maxLength={250}
-                    onChange={event => setAccountReasons(previous => ({ ...previous, [account.id_cuenta]: event.target.value }))}
-                    placeholder="Describe el motivo de la acción" required /></label>
-                  <div className="admin-actions">
-                    {account.estado !== 'CERRADA' && (account.estado === 'ACTIVA'
-                      ? <button className="admin-button warning" type="button" disabled={!accountReasons[account.id_cuenta]?.trim()}
-                        onClick={() => updateAccountState(account, 'BLOQUEADA')}>Bloquear</button>
-                      : <button className="admin-button secondary" type="button" disabled={!accountReasons[account.id_cuenta]?.trim()}
-                        onClick={() => updateAccountState(account, 'ACTIVA')}>Desbloquear</button>)}
-                    {account.estado !== 'CERRADA' && <button className="admin-button danger" type="button"
-                      disabled={Number(account.saldo) !== 0 || !accountReasons[account.id_cuenta]?.trim()}
-                      onClick={() => {
-                        if (window.confirm(`¿Cerrar la cuenta ${account.numero_cuenta}? No se borrará su historial.`)) {
-                          updateAccountState(account, 'CERRADA')
-                        }
-                      }}>Cerrar cuenta</button>}
-                    <button className="admin-button danger" type="button"
-                      disabled={Number(account.saldo) !== 0 || !accountReasons[account.id_cuenta]?.trim()}
-                      onClick={() => deleteAccount(account)}>Eliminar permanentemente</button>
-                  </div>
-                </div>
-                <div className="admin-audit">
-                  <button className="admin-button secondary" type="button" onClick={() => showAccountAudit(account.id_cuenta)}>
-                    <History size={15} /> Ver auditoría
-                  </button>
-                  {accountAudits[account.id_cuenta] && <ul>
-                    {accountAudits[account.id_cuenta].map((entry, index) => (
-                      <li key={`${entry.creado_en}-${index}`}><strong>{entry.accion}</strong> · {entry.creado_en} · {entry.actor} · {entry.motivo}</li>
-                    ))}
-                    {!accountAudits[account.id_cuenta].length && <li>Sin acciones administrativas registradas.</li>}
-                  </ul>}
-                </div>
-              </div>
-            </details></td>
+            <td><button className="admin-button secondary" type="button"
+              onClick={() => {
+                setMessage('')
+                setManagedAccountId(account.id_cuenta)
+              }}>Gestionar</button></td>
           </tr>)}</tbody>
         </table>
         {!loading && filteredAccounts.length === 0 && <p className="admin-empty">No se encontraron cuentas.</p>}
+      </div>
+    </>}
+    {showAccounts && account && <>
+      <button className="admin-button secondary" type="button" autoFocus
+        disabled={withdrawalPending === account.id_cuenta}
+        onClick={() => {
+          setMessage('')
+          setManagedAccountId(null)
+        }}>Volver a cuentas</button>
+      <div className="admin-section-heading">
+        <div>
+          <h2>Gestionar cuenta terminada en {String(account.numero_cuenta).slice(-4)}</h2>
+          <p>{account.nombres} {account.apellidos} · {account.tipo}</p>
+        </div>
+        <strong>{account.moneda} {Number(account.saldo).toFixed(2)}</strong>
+        {statusBadge(account.estado)}
+      </div>
+      <div className="admin-account-actions">
+        {account.estado === 'ACTIVA' && <div className="admin-action-block">
+          <h4>Retiro administrativo</h4>
+          <div className="admin-form-grid">
+            <label>Monto<input type="number" min="0.01" step="0.01" value={withdrawalForms[account.id_cuenta]?.amount || ''}
+              onChange={event => setWithdrawalForms(previous => ({
+                ...previous, [account.id_cuenta]: { ...previous[account.id_cuenta], amount: event.target.value },
+              }))} /></label>
+            <label>Motivo del retiro<input maxLength={250} value={withdrawalForms[account.id_cuenta]?.reason || ''}
+              onChange={event => setWithdrawalForms(previous => ({
+                ...previous, [account.id_cuenta]: { ...previous[account.id_cuenta], reason: event.target.value },
+              }))} /></label>
+          </div>
+          <button className="admin-button primary" type="button" disabled={withdrawalPending === account.id_cuenta}
+            onClick={() => withdrawFromAccount(account)}>
+            {withdrawalPending === account.id_cuenta ? 'Procesando…' : 'Retirar de esta cuenta'}
+          </button>
+        </div>}
+        <div className="admin-action-block">
+          <h4>Estado de la cuenta</h4>
+          <label>Motivo<input value={accountReasons[account.id_cuenta] || ''} maxLength={250}
+            onChange={event => setAccountReasons(previous => ({ ...previous, [account.id_cuenta]: event.target.value }))}
+            placeholder="Describe el motivo de la acción" required /></label>
+          <div className="admin-actions">
+            {account.estado !== 'CERRADA' && (account.estado === 'ACTIVA'
+              ? <button className="admin-button warning" type="button" disabled={!accountReasons[account.id_cuenta]?.trim()}
+                onClick={() => updateAccountState(account, 'BLOQUEADA')}>Bloquear</button>
+              : <button className="admin-button secondary" type="button" disabled={!accountReasons[account.id_cuenta]?.trim()}
+                onClick={() => updateAccountState(account, 'ACTIVA')}>Desbloquear</button>)}
+            {account.estado !== 'CERRADA' && <button className="admin-button danger" type="button"
+              disabled={Number(account.saldo) !== 0 || !accountReasons[account.id_cuenta]?.trim()}
+              onClick={() => {
+                if (window.confirm(`¿Cerrar la cuenta ${account.numero_cuenta}? No se borrará su historial.`)) {
+                  updateAccountState(account, 'CERRADA')
+                }
+              }}>Cerrar cuenta</button>}
+            <button className="admin-button danger" type="button"
+              disabled={Number(account.saldo) !== 0 || !accountReasons[account.id_cuenta]?.trim()}
+              onClick={() => deleteAccount(account)}>Eliminar permanentemente</button>
+          </div>
+        </div>
+        <div className="admin-audit">
+          <button className="admin-button secondary" type="button" onClick={() => showAccountAudit(account.id_cuenta)}>
+            <History size={15} /> Ver auditoría
+          </button>
+          {accountAudits[account.id_cuenta] && <ul>
+            {accountAudits[account.id_cuenta].map((entry, index) => (
+              <li key={`${entry.creado_en}-${index}`}><strong>{entry.accion}</strong> · {entry.creado_en} · {entry.actor} · {entry.motivo}</li>
+            ))}
+            {!accountAudits[account.id_cuenta].length && <li>Sin acciones administrativas registradas.</li>}
+          </ul>}
+        </div>
       </div>
     </>}
     {showLoans && <>
