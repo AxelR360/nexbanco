@@ -6,7 +6,7 @@ import {
   WalletCards,
 } from 'lucide-react'
 
-export default function AdministrationPanel({ user, section = 'GestiÃ³n Clientes' }) {
+export default function AdministrationPanel({ user, section = 'Gestión Clientes' }) {
   const [clients, setClients] = useState([])
   const [loans, setLoans] = useState([])
   const [reports, setReports] = useState(null)
@@ -28,7 +28,7 @@ export default function AdministrationPanel({ user, section = 'GestiÃ³n Client
       body: body ? JSON.stringify(body) : undefined,
     })
     const result = await response.json()
-    if (!response.ok) throw new Error(result.message || 'No se pudo completar la operaciÃ³n')
+    if (!response.ok) throw new Error(result.message || 'No se pudo completar la operación')
     return result.data
   }
   async function reload() {
@@ -61,7 +61,7 @@ export default function AdministrationPanel({ user, section = 'GestiÃ³n Client
   async function decide(id, estado) {
     try {
       await request('/prestamos/' + id + '/estado', 'PATCH', { estado })
-      setMessage(estado === 'APROBADO' ? 'PrÃ©stamo aprobado y abonado' : 'Solicitud actualizada')
+      setMessage(estado === 'APROBADO' ? 'Préstamo aprobado y abonado' : 'Solicitud actualizada')
       await reload()
     } catch (error) { setMessage(error.message) }
   }
@@ -182,10 +182,10 @@ export default function AdministrationPanel({ user, section = 'GestiÃ³n Client
       setWithdrawalPending(null)
     }
   }
-  const showClients = section === 'GestiÃ³n Clientes'
-  const showLoans = section === 'Evaluar PrÃ©stamos'
+  const showClients = section === 'Gestión Clientes'
+  const showLoans = section === 'Evaluar Préstamos'
   const showAccounts = section === 'Administrar Cuentas' && user.rol === 'SUPERADMIN'
-  const showUsers = section === 'GestiÃ³n Usuarios' && user.rol === 'SUPERADMIN'
+  const showUsers = section === 'Gestión Usuarios' && user.rol === 'SUPERADMIN'
   const showReports = section === 'Reportes' && ['ADMIN', 'SUPERADMIN'].includes(user.rol)
   const search = searchTerm.trim().toLocaleLowerCase()
   const filteredClients = clients.filter(client => [
@@ -207,14 +207,14 @@ export default function AdministrationPanel({ user, section = 'GestiÃ³n Client
   const activeAccounts = accounts.filter(account => account.estado === 'ACTIVA').length
   const totalAccountBalance = accounts.reduce((total, account) => total + Number(account.saldo || 0), 0)
   const panelDescription = showClients
-    ? 'Consulta y actualiza la informaciÃ³n de los clientes del banco.'
+    ? 'Consulta y actualiza la información de los clientes del banco.'
     : showUsers
       ? 'Administra roles y vincula identidades de Keycloak.'
       : showAccounts
         ? 'Supervisa cuentas y gestiona acciones administrativas con trazabilidad.'
         : showLoans
-          ? 'Revisa y gestiona las solicitudes de crÃ©dito.'
-          : 'Consulta los indicadores de operaciÃ³n del banco.'
+          ? 'Revisa y gestiona las solicitudes de crédito.'
+          : 'Consulta los indicadores de operación del banco.'
   const statusBadge = status => (
     <span className={`admin-status status-${String(status || 'desconocido').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>
       <span aria-hidden="true" />{status || 'Sin estado'}
@@ -239,14 +239,14 @@ export default function AdministrationPanel({ user, section = 'GestiÃ³n Client
   return <section className="admin-panel">
     <div className="admin-heading">
       <div>
-        <span className="admin-eyebrow">NEXOBANK Â· ADMINISTRACIÃ“N</span>
+        <span className="admin-eyebrow">NEXOBANK · ADMINISTRACIÓN</span>
         <h1>{section}</h1>
         <p>{panelDescription}</p>
       </div>
-      <span className="admin-secure-label"><ShieldCheck size={17} /> GestiÃ³n segura</span>
+      <span className="admin-secure-label"><ShieldCheck size={17} /> Gestión segura</span>
     </div>
     {message && <p className="admin-message" role="status">{message}</p>}
-    {loading && <p className="admin-loading" role="status">Cargando informaciÃ³nâ€¦</p>}
+    {loading && <p className="admin-loading" role="status">Cargando información…</p>}
     {(showUsers || (showClients && user.rol === 'SUPERADMIN')) && <>
       <div className="admin-metrics">
         <article className="admin-metric"><span className="metric-icon users"><Users size={19} /></span><div><small>Usuarios registrados</small><strong>{users.length}</strong></div></article>
@@ -256,7 +256,7 @@ export default function AdministrationPanel({ user, section = 'GestiÃ³n Client
       <div className="admin-section-heading">
         <div><h2>Usuarios del banco</h2><p>Asigna roles y revisa el estado de las identidades.</p></div>
       </div>
-      {searchToolbar(filteredUsers.length, 'Buscar usuario, rol o estadoâ€¦', (
+      {searchToolbar(filteredUsers.length, 'Buscar usuario, rol o estado…', (
         <details className="admin-link-details">
           <summary><Plus size={16} /> Vincular usuario</summary>
           <form onSubmit={linkUser} className="admin-link-form">
@@ -264,7 +264,7 @@ export default function AdministrationPanel({ user, section = 'GestiÃ³n Client
             <label>Usuario<input name="username" required maxLength={60} placeholder="Nombre de usuario" /></label>
             <label>Rol<select name="rol"><option>CLIENTE</option><option>ASESOR</option><option>ADMIN</option><option>SUPERADMIN</option></select></label>
             <label>Cliente asociado<select name="id_cliente" defaultValue=""><option value="">Selecciona un cliente</option>
-              {clients.map(client => <option key={client.id_cliente} value={client.id_cliente}>{client.nombres} {client.apellidos} Â· #{client.id_cliente}</option>)}
+              {clients.map(client => <option key={client.id_cliente} value={client.id_cliente}>{client.nombres} {client.apellidos} · #{client.id_cliente}</option>)}
             </select></label>
             <button type="submit"><Link2 size={16} /> Vincular con Keycloak</button>
           </form>
@@ -272,7 +272,7 @@ export default function AdministrationPanel({ user, section = 'GestiÃ³n Client
       ))}
       <div className="admin-table-wrap">
         <table className="admin-table">
-          <thead><tr><th>Usuario</th><th>Estado</th><th>VinculaciÃ³n</th><th>Rol y cliente</th><th>AcciÃ³n</th></tr></thead>
+          <thead><tr><th>Usuario</th><th>Estado</th><th>Vinculación</th><th>Rol y cliente</th><th>Acción</th></tr></thead>
           <tbody>{filteredUsers.map(item => {
             const edit = roleEdits[item.id_usuario] || { rol: item.rol, id_cliente: item.id_cliente || '' }
             return <tr key={item.id_usuario}>
@@ -288,7 +288,7 @@ export default function AdministrationPanel({ user, section = 'GestiÃ³n Client
                 {edit.rol === 'CLIENTE' && <select aria-label={`Cliente asociado a ${item.username}`} value={edit.id_cliente}
                   onChange={event => editUserRole(item, { id_cliente: event.target.value })} required>
                   <option value="">Selecciona cliente</option>
-                  {clients.map(client => <option key={client.id_cliente} value={client.id_cliente}>{client.nombres} {client.apellidos} Â· #{client.id_cliente}</option>)}
+                  {clients.map(client => <option key={client.id_cliente} value={client.id_cliente}>{client.nombres} {client.apellidos} · #{client.id_cliente}</option>)}
                 </select>}
               </form></td>
               <td><button className="admin-button secondary" type="submit" form={`role-form-${item.id_usuario}`}
@@ -308,15 +308,15 @@ export default function AdministrationPanel({ user, section = 'GestiÃ³n Client
         <article className="admin-metric"><span className="metric-icon balance"><span>$</span></span><div><small>Saldo total</small><strong>{accounts[0]?.moneda || 'USD'} {totalAccountBalance.toFixed(2)}</strong></div></article>
       </div>
       <div className="admin-section-heading">
-        <div><h2>Cuentas de clientes</h2><p>Las acciones crÃ­ticas requieren un motivo y quedan registradas.</p></div>
+        <div><h2>Cuentas de clientes</h2><p>Las acciones críticas requieren un motivo y quedan registradas.</p></div>
       </div>
-      {searchToolbar(filteredAccounts.length, 'Buscar cuenta, titular o estadoâ€¦')}
+      {searchToolbar(filteredAccounts.length, 'Buscar cuenta, titular o estado…')}
       <div className="admin-table-wrap">
         <table className="admin-table">
-          <thead><tr><th>Cuenta y titular</th><th>Tipo</th><th>Saldo</th><th>Estado</th><th>AdministraciÃ³n</th></tr></thead>
+          <thead><tr><th>Cuenta y titular</th><th>Tipo</th><th>Saldo</th><th>Estado</th><th>Administración</th></tr></thead>
           <tbody>{filteredAccounts.map(account => <tr key={account.id_cuenta}>
             <td><div className="admin-identity"><span className="admin-avatar account"><WalletCards size={17} /></span><div>
-              <strong>â€¢â€¢â€¢â€¢ {String(account.numero_cuenta).slice(-4)}</strong><small>{account.nombres} {account.apellidos}</small>
+              <strong>•••• {String(account.numero_cuenta).slice(-4)}</strong><small>{account.nombres} {account.apellidos}</small>
             </div></div></td>
             <td>{account.tipo}</td>
             <td className="admin-money">{account.moneda} {Number(account.saldo).toFixed(2)}</td>
@@ -338,14 +338,14 @@ export default function AdministrationPanel({ user, section = 'GestiÃ³n Client
                   </div>
                   <button className="admin-button primary" type="button" disabled={withdrawalPending === account.id_cuenta}
                     onClick={() => withdrawFromAccount(account)}>
-                    {withdrawalPending === account.id_cuenta ? 'Procesandoâ€¦' : 'Retirar de esta cuenta'}
+                    {withdrawalPending === account.id_cuenta ? 'Procesando…' : 'Retirar de esta cuenta'}
                   </button>
                 </div>}
                 <div className="admin-action-block">
                   <h4>Estado de la cuenta</h4>
                   <label>Motivo<input value={accountReasons[account.id_cuenta] || ''} maxLength={250}
                     onChange={event => setAccountReasons(previous => ({ ...previous, [account.id_cuenta]: event.target.value }))}
-                    placeholder="Describe el motivo de la acciÃ³n" required /></label>
+                    placeholder="Describe el motivo de la acción" required /></label>
                   <div className="admin-actions">
                     {account.estado !== 'CERRADA' && (account.estado === 'ACTIVA'
                       ? <button className="admin-button warning" type="button" disabled={!accountReasons[account.id_cuenta]?.trim()}
@@ -355,7 +355,7 @@ export default function AdministrationPanel({ user, section = 'GestiÃ³n Client
                     {account.estado !== 'CERRADA' && <button className="admin-button danger" type="button"
                       disabled={Number(account.saldo) !== 0 || !accountReasons[account.id_cuenta]?.trim()}
                       onClick={() => {
-                        if (window.confirm(`Â¿Cerrar la cuenta ${account.numero_cuenta}? No se borrarÃ¡ su historial.`)) {
+                        if (window.confirm(`¿Cerrar la cuenta ${account.numero_cuenta}? No se borrará su historial.`)) {
                           updateAccountState(account, 'CERRADA')
                         }
                       }}>Cerrar cuenta</button>}
@@ -366,11 +366,11 @@ export default function AdministrationPanel({ user, section = 'GestiÃ³n Client
                 </div>
                 <div className="admin-audit">
                   <button className="admin-button secondary" type="button" onClick={() => showAccountAudit(account.id_cuenta)}>
-                    <History size={15} /> Ver auditorÃ­a
+                    <History size={15} /> Ver auditoría
                   </button>
                   {accountAudits[account.id_cuenta] && <ul>
                     {accountAudits[account.id_cuenta].map((entry, index) => (
-                      <li key={`${entry.creado_en}-${index}`}><strong>{entry.accion}</strong> Â· {entry.creado_en} Â· {entry.actor} Â· {entry.motivo}</li>
+                      <li key={`${entry.creado_en}-${index}`}><strong>{entry.accion}</strong> · {entry.creado_en} · {entry.actor} · {entry.motivo}</li>
                     ))}
                     {!accountAudits[account.id_cuenta].length && <li>Sin acciones administrativas registradas.</li>}
                   </ul>}
@@ -383,17 +383,17 @@ export default function AdministrationPanel({ user, section = 'GestiÃ³n Client
       </div>
     </>}
     {showLoans && <>
-      <div className="admin-section-heading"><div><h2>Solicitudes de prÃ©stamos</h2><p>Revisa el estado y los datos de cada solicitud.</p></div></div>
-      {searchToolbar(filteredLoans.length, 'Buscar solicitante o estadoâ€¦')}
+      <div className="admin-section-heading"><div><h2>Solicitudes de préstamos</h2><p>Revisa el estado y los datos de cada solicitud.</p></div></div>
+      {searchToolbar(filteredLoans.length, 'Buscar solicitante o estado…')}
       {filteredLoans.length ? filteredLoans.map(loan => <article className="admin-loan-row" key={loan.id_prestamo}>
-      <div><strong>{loan.nombres} {loan.apellidos}</strong><p>$ {Number(loan.monto).toFixed(2)} Â· {loan.plazo_meses} meses</p></div>
+      <div><strong>{loan.nombres} {loan.apellidos}</strong><p>$ {Number(loan.monto).toFixed(2)} · {loan.plazo_meses} meses</p></div>
       {statusBadge(loan.estado)}
       {['SOLICITADO', 'EN_REVISION'].includes(loan.estado) && <div className="admin-actions">
-        <button className="admin-button secondary" onClick={() => decide(loan.id_prestamo, 'EN_REVISION')}>En revisiÃ³n</button>
+        <button className="admin-button secondary" onClick={() => decide(loan.id_prestamo, 'EN_REVISION')}>En revisión</button>
         <button className="admin-button primary" onClick={() => decide(loan.id_prestamo, 'APROBADO')}>Aprobar y abonar</button>
         <button className="admin-button danger" onClick={() => decide(loan.id_prestamo, 'RECHAZADO')}>Rechazar</button>
       </div>}
-      </article>) : <p className="admin-empty">{loading ? 'Cargando solicitudesâ€¦' : 'No hay solicitudes que coincidan con la bÃºsqueda.'}</p>}
+      </article>) : <p className="admin-empty">{loading ? 'Cargando solicitudes…' : 'No hay solicitudes que coincidan con la búsqueda.'}</p>}
     </>}
     {showClients && <>
       <div className="admin-metrics">
@@ -401,17 +401,17 @@ export default function AdministrationPanel({ user, section = 'GestiÃ³n Client
         <article className="admin-metric"><span className="metric-icon active"><CircleCheck size={19} /></span><div><small>Clientes activos</small><strong>{activeClients}</strong></div></article>
         <article className="admin-metric"><span className="metric-icon inactive"><CircleX size={19} /></span><div><small>Otros estados</small><strong>{clients.length - activeClients}</strong></div></article>
       </div>
-      <div className="admin-section-heading"><div><h2>Directorio de clientes</h2><p>Consulta perfiles y edita su informaciÃ³n de contacto.</p></div></div>
-      {searchToolbar(filteredClients.length, 'Buscar por nombre, identificaciÃ³n o correoâ€¦')}
+      <div className="admin-section-heading"><div><h2>Directorio de clientes</h2><p>Consulta perfiles y edita su información de contacto.</p></div></div>
+      {searchToolbar(filteredClients.length, 'Buscar por nombre, identificación o correo…')}
       <div className="admin-table-wrap">
         <table className="admin-table">
-          <thead><tr><th>Cliente</th><th>IdentificaciÃ³n</th><th>Correo y contacto</th><th>Estado</th><th>AcciÃ³n</th></tr></thead>
+          <thead><tr><th>Cliente</th><th>Identificación</th><th>Correo y contacto</th><th>Estado</th><th>Acción</th></tr></thead>
           <tbody>{filteredClients.map(client => <React.Fragment key={client.id_cliente}>
             <tr>
               <td><div className="admin-identity"><span className="admin-avatar"><UserRound size={17} /></span><div>
                 <strong>{client.nombres} {client.apellidos}</strong><small>Cliente #{client.id_cliente}</small>
               </div></div></td>
-              <td>{client.identificacion || 'â€”'}</td>
+              <td>{client.identificacion || '—'}</td>
               <td><span className="admin-contact"><Mail size={14} />{client.correo || 'Sin correo'}</span>
                 {client.telefono && <span className="admin-contact"><Phone size={14} />{client.telefono}</span>}</td>
               <td>{statusBadge(client.estado)}</td>
@@ -422,9 +422,9 @@ export default function AdministrationPanel({ user, section = 'GestiÃ³n Client
             </tr>
             {editingClient === client.id_cliente && <tr className="admin-edit-row"><td colSpan="5">
               <form className="admin-client-edit" onSubmit={event => saveClient(event, client.id_cliente)}>
-                <label>Correo electrÃ³nico<input name="correo" type="email" defaultValue={client.correo} required maxLength={120} /></label>
-                <label>TelÃ©fono<input name="telefono" type="tel" defaultValue={client.telefono || ''} maxLength={15} /></label>
-                <label>DirecciÃ³n<input name="direccion" defaultValue={client.direccion || ''} maxLength={150} /></label>
+                <label>Correo electrónico<input name="correo" type="email" defaultValue={client.correo} required maxLength={120} /></label>
+                <label>Teléfono<input name="telefono" type="tel" defaultValue={client.telefono || ''} maxLength={15} /></label>
+                <label>Dirección<input name="direccion" defaultValue={client.direccion || ''} maxLength={150} /></label>
                 <button className="admin-button primary" type="submit"><Save size={15} /> Guardar cambios</button>
               </form>
             </td></tr>}
