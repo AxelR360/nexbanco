@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../api'
 import {
   CircleCheck, CircleX, History, KeyRound, Link2, Mail, MapPin,
@@ -20,6 +20,9 @@ export default function AdministrationPanel({ user, section = 'Gestión Clientes
   const [message, setMessage] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [editingClient, setEditingClient] = useState(null)
+  const [savingClient, setSavingClient] = useState(false)
+  const [clientEditError, setClientEditError] = useState('')
+  const clientDialog = useRef(null)
   const [loading, setLoading] = useState(true)
   async function request(path, method = 'GET', body) {
     const response = await apiFetch('/api/v1' + path, {
@@ -40,7 +43,7 @@ export default function AdministrationPanel({ user, section = 'Gestión Clientes
         setReports(await request('/reportes'))
       }
       if (user.rol === 'SUPERADMIN') {
-        setUsers(await request('/usuarios'))
+        if (section === 'Gestión Usuarios') setUsers(await request('/usuarios'))
         if (section === 'Administrar Cuentas') {
           setAccounts(await request('/administracion/cuentas'))
         }
@@ -49,14 +52,26 @@ export default function AdministrationPanel({ user, section = 'Gestión Clientes
     finally { setLoading(false) }
   }
   useEffect(() => { reload() }, [section, user.rol])
+  useEffect(() => {
+    const dialog = clientDialog.current
+    if (dialog && !dialog.open) dialog.showModal()
+  }, [editingClient])
+
   async function saveClient(event, id) {
     event.preventDefault()
+    if (savingClient) return
+    setSavingClient(true)
+    setClientEditError('')
     try {
       await request('/clientes/' + id, 'PATCH', Object.fromEntries(new FormData(event.currentTarget)))
       setMessage('Datos del cliente actualizados')
-      setEditingClient(null)
+      clientDialog.current?.close()
       await reload()
-    } catch (error) { setMessage(error.message) }
+    } catch (error) {
+      setClientEditError(error.message)
+    } finally {
+      setSavingClient(false)
+    }
   }
   async function decide(id, estado) {
     try {
@@ -247,7 +262,7 @@ export default function AdministrationPanel({ user, section = 'Gestión Clientes
     </div>
     {message && <p className="admin-message" role="status">{message}</p>}
     {loading && <p className="admin-loading" role="status">Cargando información…</p>}
-    {(showUsers || (showClients && user.rol === 'SUPERADMIN')) && <>
+    {showUsers && <>
       <div className="admin-metrics">
         <article className="admin-metric"><span className="metric-icon users"><Users size={19} /></span><div><small>Usuarios registrados</small><strong>{users.length}</strong></div></article>
         <article className="admin-metric"><span className="metric-icon active"><CircleCheck size={19} /></span><div><small>Usuarios activos</small><strong>{activeUsers}</strong></div></article>
@@ -406,8 +421,7 @@ export default function AdministrationPanel({ user, section = 'Gestión Clientes
       <div className="admin-table-wrap">
         <table className="admin-table">
           <thead><tr><th>Cliente</th><th>Identificación</th><th>Correo y contacto</th><th>Estado</th><th>Acción</th></tr></thead>
-          <tbody>{filteredClients.map(client => <React.Fragment key={client.id_cliente}>
-            <tr>
+          <tbody>{filteredClients.map(client => <tr key={client.id_cliente}>
               <td><div className="admin-identity"><span className="admin-avatar"><UserRound size={17} /></span><div>
                 <strong>{client.nombres} {client.apellidos}</strong><small>Cliente #{client.id_cliente}</small>
               </div></div></td>
@@ -416,23 +430,36 @@ export default function AdministrationPanel({ user, section = 'Gestión Clientes
                 {client.telefono && <span className="admin-contact"><Phone size={14} />{client.telefono}</span>}</td>
               <td>{statusBadge(client.estado)}</td>
               <td><button className="admin-button secondary" type="button"
-                onClick={() => setEditingClient(editingClient === client.id_cliente ? null : client.id_cliente)}>
-                <Pencil size={15} /> {editingClient === client.id_cliente ? 'Cancelar' : 'Editar'}
+                aria-haspopup="dialog" onClick={() => {
+                  setClientEditError('')
+                  setEditingClient(client)
+                }}>
+                <Pencil size={15} /> Editar
               </button></td>
-            </tr>
-            {editingClient === client.id_cliente && <tr className="admin-edit-row"><td colSpan="5">
-              <form className="admin-client-edit" onSubmit={event => saveClient(event, client.id_cliente)}>
-                <label>Correo electrónico<input name="correo" type="email" defaultValue={client.correo} required maxLength={120} /></label>
-                <label>Teléfono<input name="telefono" type="tel" defaultValue={client.telefono || ''} maxLength={15} /></label>
-                <label>Dirección<input name="direccion" defaultValue={client.direccion || ''} maxLength={150} /></label>
-                <button className="admin-button primary" type="submit"><Save size={15} /> Guardar cambios</button>
-              </form>
-            </td></tr>}
-          </React.Fragment>)}</tbody>
+            </tr>)}</tbody>
         </table>
         {!loading && filteredClients.length === 0 && <p className="admin-empty">No se encontraron clientes.</p>}
       </div>
     </>}
+    {showClients && editingClient && <dialog ref={clientDialog} className="admin-client-dialog"
+      aria-labelledby="edit-client-title" onClose={() => setEditingClient(null)}
+      onCancel={event => { if (savingClient) event.preventDefault() }}>
+      <h2 id="edit-client-title">Editar cliente</h2>
+      <p>{editingClient.nombres} {editingClient.apellidos}</p>
+      <form className="admin-client-edit" onSubmit={event => saveClient(event, editingClient.id_cliente)}>
+        <label>Correo electrónico<input name="correo" type="email" autoFocus defaultValue={editingClient.correo} required maxLength={120} /></label>
+        <label>Teléfono<input name="telefono" type="tel" defaultValue={editingClient.telefono || ''} maxLength={15} /></label>
+        <label>Dirección<input name="direccion" defaultValue={editingClient.direccion || ''} maxLength={150} /></label>
+        {clientEditError && <p role="alert" className="admin-message">{clientEditError}</p>}
+        <div className="admin-actions">
+          <button className="admin-button secondary" type="button" disabled={savingClient}
+            onClick={() => clientDialog.current?.close()}>Cancelar</button>
+          <button className="admin-button primary" type="submit" disabled={savingClient}>
+            <Save size={15} /> {savingClient ? 'Guardando…' : 'Guardar cambios'}
+          </button>
+        </div>
+      </form>
+    </dialog>}
     {showReports && reports && <>
       <h3>Reportes</h3>
       {Object.entries(reports).map(([name, rows]) => <div key={name}><h4>{name}</h4>
