@@ -1,0 +1,149 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: banco-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-banco_digital}
+      MYSQL_USER: ${DB_USER:-banco_user}
+      MYSQL_PASSWORD: ${DB_PASS:?Define DB_PASS in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD in .env}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:3307:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.27.8
+    container_name: banco-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  keycloak:
+    build:
+      context: ./keycloak
+      dockerfile: Dockerfile
+    container_name: banco-keycloak
+    restart: unless-stopped
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Define KEYCLOAK_ADMIN_PASSWORD in .env}
+      KEYCLOAK_REALM_FILE: ${KEYCLOAK_REALM_FILE:-banco-realm.json}
+    ports:
+      - "127.0.0.1:8088:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/8080"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: banco-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-banco_digital}
+      DB_USER: ${DB_USER:-banco_user}
+      DB_PASS: ${DB_PASS:?Define DB_PASS in .env}
+      DB_SSL: ${DB_SSL:-0}
+      DB_SSL_CA: ${DB_SSL_CA:-/etc/ssl/certs/ca-certificates.crt}
+      BANCO_RUN_MIGRATIONS: "0"
+      BANCO_COOKIE_SECURE: ${BANCO_COOKIE_SECURE:-0}
+      BANCO_JWT_SECRET: ${BANCO_JWT_SECRET:?Define BANCO_JWT_SECRET in .env}
+      BANCO_DEMO_LOGIN: ${BANCO_DEMO_LOGIN:-0}
+      BANCO_ADMIN_PASSWORD: ${BANCO_ADMIN_PASSWORD:-}
+      BANCO_SUPERADMIN_EMAIL: ${BANCO_SUPERADMIN_EMAIL:-}
+      BANCO_CORS_ORIGINS: ${BANCO_CORS_ORIGINS:-http://localhost,http://127.0.0.1}
+      BANCO_PUBLIC_URL: ${BANCO_PUBLIC_URL:-http://localhost}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_ENCRYPTION: ${MAIL_ENCRYPTION:-none}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-noreply@nexobank.local}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-NexoBank}
+      KEYCLOAK_ALLOWED_ISSUERS: ${KEYCLOAK_ALLOWED_ISSUERS:-http://localhost:8080/realms/banco-digital,http://127.0.0.1:8080/realms/banco-digital}
+      KEYCLOAK_REALM_URL: ${KEYCLOAK_REALM_URL:-http://keycloak:8080/realms/banco-digital}
+      BANCO_INTEGRATION_ISSUER: ${BANCO_INTEGRATION_ISSUER:-}
+      BANCO_INTEGRATION_CLIENT_ID: ${BANCO_INTEGRATION_CLIENT_ID:-software-central}
+      BANCO_INTEGRATION_ROLE: ${BANCO_INTEGRATION_ROLE:-banco-read}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  migrations:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    entrypoint: ["php"]
+    command: ["/var/www/html/migrate.php"]
+    restart: "no"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-banco_digital}
+      DB_USER: ${DB_USER:-banco_user}
+      DB_PASS: ${DB_PASS:?Define DB_PASS in .env}
+      DB_SSL: ${DB_SSL:-0}
+      DB_SSL_CA: ${DB_SSL_CA:-/etc/ssl/certs/ca-certificates.crt}
+      BANCO_ADMIN_PASSWORD: ${BANCO_ADMIN_PASSWORD:-}
+
+  nginx:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
+        VITE_KEYCLOAK_URL: ${VITE_KEYCLOAK_URL:-http://localhost:8080}
+        VITE_KEYCLOAK_REALM: ${VITE_KEYCLOAK_REALM:-banco-digital}
+        VITE_KEYCLOAK_CLIENT_ID: ${VITE_KEYCLOAK_CLIENT_ID:-banco-frontend}
+    container_name: banco-nginx
+    restart: unless-stopped
+    environment:
+      PORT: 80
+      API_UPSTREAM: backend:80
+    volumes:
+      - ./frontend/dist:/usr/share/nginx/html:ro
+      - ./nginx/default-runtime.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:80:80"
+    depends_on:
+      - backend
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    container_name: banco-phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_USER: ${DB_USER:-banco_user}
+      PMA_PASSWORD: ${DB_PASS:?Define DB_PASS in .env}
+    ports:
+      - "127.0.0.1:8081:80"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  mysql_data:

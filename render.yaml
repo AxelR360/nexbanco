@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: nexbanco
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.render
+    healthCheckPath: /health.php
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_NAME
+        value: banco_digital
+      - key: DB_USER
+        sync: false
+      - key: DB_PASS
+        sync: false
+      - key: DB_SSL
+        value: '1'
+      - key: DB_SSL_CA
+        value: /etc/secrets/aiven-ca.pem
+      - key: BANCO_JWT_SECRET
+        generateValue: true
+      - key: BANCO_COOKIE_SECURE
+        value: '1'
+      - key: BANCO_DEMO_LOGIN
+        value: '0'
