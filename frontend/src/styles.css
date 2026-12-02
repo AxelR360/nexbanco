@@ -1440,12 +1440,26 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .client-account-card .badge-card-status { position: relative; z-index: 1; color: #dcf4e4; background: rgba(255, 255, 255, .12); }
 .client-account-type { margin-top: 18px; color: #c5d6e0; font-size: 11px; }
 .client-content .client-account-card .client-account-number {
-  display: block;
-  margin-top: 9px;
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  gap: 8px;
+  min-height: 32px;
+  margin-top: 3px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: white;
+  font: inherit;
   font-size: 16px;
+  font-weight: 700;
   letter-spacing: 1.4px;
+  cursor: pointer;
 }
+.client-account-number span { white-space: pre; }
+.client-account-number svg { flex-shrink: 0; }
 .client-account-balance-label { margin-top: auto; padding-top: 20px; color: #c5d6e0; font-size: 10px; }
 .client-content .client-account-card > b { margin-top: 5px; color: white; font: 700 22px 'Manrope', sans-serif; }
 .client-content .client-account-grid + .panel, .client-content .client-account-grid ~ .movements { margin-top: 18px; }
